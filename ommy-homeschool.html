@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ommy — Home Schooling Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1A1A2E;--leaf:#2D6A4F;--leaf-light:#40916C;--leaf-pale:#D8F3DC;
+  --sun:#F4A261;--sun-pale:#FFF1E6;--sky:#4361EE;--sky-pale:#EEF2FF;
+  --berry:#9B5DE5;--berry-pale:#F3EEFF;--rose:#E63946;--rose-pale:#FFECEE;
+  --chalk:#F8F9FA;--mist:#E9ECEF;--grey:#6C757D;--white:#FFFFFF;
+  --sb-full:240px;--sb-mini:64px;
+  --radius:12px;--radius-sm:8px;
+  --shadow:0 2px 12px rgba(26,26,46,.08);--shadow-lg:0 8px 32px rgba(26,26,46,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'DM Sans',sans-serif;background:var(--chalk);color:var(--ink);display:flex;}
+
+/* OVERLAY */
+#overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;}
+#overlay.show{display:block;}
+
+/* SIDEBAR */
+#sidebar{
+  width:var(--sb-full);background:var(--ink);
+  display:flex;flex-direction:column;flex-shrink:0;
+  overflow:hidden;transition:width .22s ease;
+  position:relative;z-index:210;
+}
+#sidebar.mini{width:var(--sb-mini);}
+#sidebar.mini .hide-mini{display:none!important;}
+#sidebar.mini .brand{padding:16px 0;justify-content:center;}
+#sidebar.mini .brand-logo{display:flex!important;}
+#sidebar.mini .nav-item{justify-content:center;padding:12px 0;}
+#sidebar.mini .nav-item .icon{width:auto;font-size:20px;}
+#sidebar.mini .nav-section{padding:10px 6px 4px;}
+#sidebar.mini .toggle-btn{right:-14px;}
+
+/* mobile: sidebar off-canvas */
+@media(max-width:768px){
+  #sidebar{
+    position:fixed;top:0;left:0;bottom:0;
+    width:var(--sb-full)!important;
+    transform:translateX(-100%);
+    transition:transform .25s ease;
+  }
+  #sidebar.mob-open{transform:translateX(0);}
+  #sidebar.mini{width:var(--sb-full)!important;}
+  .toggle-btn{display:none!important;}
+}
+
+.brand{
+  padding:18px 18px 14px;border-bottom:1px solid rgba(255,255,255,.08);
+  display:flex;align-items:center;gap:10px;flex-shrink:0;
+}
+.brand-logo{font-size:26px;display:none;flex-shrink:0;}
+.brand-text{min-width:0;}
+.brand-name{font-family:'Fraunces',serif;font-size:20px;font-weight:700;color:var(--white);letter-spacing:-.5px;white-space:nowrap;}
+.brand-name span{color:var(--sun);}
+.brand-tag{font-size:10px;color:rgba(255,255,255,.4);letter-spacing:1px;text-transform:uppercase;margin-top:1px;white-space:nowrap;}
+
+/* toggle pill button */
+.toggle-btn{
+  position:absolute;top:18px;right:-14px;
+  width:28px;height:28px;border-radius:50%;
+  background:var(--white);border:2px solid var(--mist);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:13px;color:var(--ink);
+  box-shadow:var(--shadow);z-index:220;transition:transform .22s;
+}
+#sidebar.mini .toggle-btn{transform:rotate(180deg);}
+
+/* student switcher */
+.student-switcher{margin:8px 10px;padding:10px;background:rgba(255,255,255,.05);border-radius:var(--radius-sm);border:1px solid rgba(255,255,255,.08);}
+.student-switcher-label{font-size:10px;color:rgba(255,255,255,.35);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px;}
+.student-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 9px;border-radius:20px;font-size:11px;font-weight:500;
+  cursor:pointer;margin:2px;border:1.5px solid transparent;
+  transition:all .15s;color:var(--white);opacity:.55;
+}
+.student-pill.active{opacity:1;border-color:currentColor;}
+.s-emma{background:rgba(155,93,229,.2);color:#C77DFF;}
+.s-liam{background:rgba(67,97,238,.2);color:#7B9EFF;}
+.s-zara{background:rgba(244,162,97,.2);color:#F4A261;}
+.s-noah{background:rgba(45,106,79,.2);color:#52B788;}
+.s-all{background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);}
+
+.nav-section{padding:12px 10px 4px;overflow:hidden;}
+.nav-label{font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.3);padding:0 8px;margin-bottom:5px;white-space:nowrap;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:var(--radius-sm);
+  cursor:pointer;color:rgba(255,255,255,.6);
+  font-size:14px;font-weight:500;transition:all .15s;margin-bottom:2px;white-space:nowrap;
+}
+.nav-item:hover{background:rgba(255,255,255,.06);color:var(--white);}
+.nav-item.active{background:var(--leaf);color:var(--white);}
+.nav-item .icon{font-size:18px;width:22px;text-align:center;flex-shrink:0;}
+.nav-sidebar-scroll{overflow-y:auto;flex:1;}
+
+/* MAIN */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+
+#topbar{
+  background:var(--white);border-bottom:1px solid var(--mist);
+  padding:0 16px;height:56px;
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:10px;
+}
+.topbar-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1;}
+.hamburger{
+  width:36px;height:36px;border-radius:var(--radius-sm);
+  background:var(--mist);border:none;cursor:pointer;
+  display:none;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;
+}
+@media(max-width:768px){.hamburger{display:flex;}}
+.topbar-title{font-family:'Fraunces',serif;font-size:17px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.topbar-actions{display:flex;gap:8px;align-items:center;flex-shrink:0;}
+.topbar-date{font-size:12px;color:var(--grey);white-space:nowrap;}
+@media(max-width:480px){.topbar-date{display:none;}}
+
+.btn{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:8px 14px;border-radius:var(--radius-sm);
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;
+  cursor:pointer;border:none;transition:all .15s;white-space:nowrap;
+}
+.btn-primary{background:var(--leaf);color:var(--white);}
+.btn-primary:hover{background:var(--leaf-light);}
+.btn-ghost{background:var(--mist);color:var(--ink);}
+.btn-ghost:hover{background:#dee2e6;}
+.btn-sm{padding:5px 10px;font-size:12px;}
+
+#content{flex:1;overflow-y:auto;padding:16px;}
+@media(min-width:769px){#content{padding:22px;}}
+
+/* PAGES */
+.page{display:none;}.page.active{display:block;}
+
+/* STAT CARDS */
+.stats-row{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:18px;}
+@media(min-width:640px){.stats-row{grid-template-columns:repeat(4,1fr);}}
+.stat-card{background:var(--white);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);}
+.stat-icon{font-size:20px;margin-bottom:5px;}
+.stat-value{font-family:'Fraunces',serif;font-size:24px;font-weight:700;line-height:1;}
+.stat-label{font-size:11px;color:var(--grey);margin-top:3px;}
+
+.dash-grid{display:grid;grid-template-columns:1fr;gap:16px;}
+@media(min-width:900px){.dash-grid{grid-template-columns:1fr 1fr;}}
+
+/* CARD */
+.card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--mist);display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-weight:600;font-size:14px;}
+.card-body{padding:14px 18px;}
+
+/* TODAY */
+.today-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--mist);}
+.today-item:last-child{border-bottom:none;}
+.today-time{font-family:'DM Mono',monospace;font-size:11px;color:var(--grey);width:42px;flex-shrink:0;}
+.today-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.today-info{flex:1;min-width:0;}
+.today-subj{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.today-who{font-size:11px;color:var(--grey);}
+.today-badge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;white-space:nowrap;}
+
+/* PROGRESS */
+.progress-item{margin-bottom:12px;}
+.progress-meta{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;}
+.progress-bar-bg{background:var(--mist);border-radius:4px;height:7px;}
+.progress-bar-fill{height:7px;border-radius:4px;transition:width .6s ease;}
+
+/* COURSES */
+.courses-grid{display:grid;grid-template-columns:1fr;gap:14px;}
+@media(min-width:480px){.courses-grid{grid-template-columns:repeat(2,1fr);}}
+@media(min-width:900px){.courses-grid{grid-template-columns:repeat(3,1fr);}}
+.course-card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s;}
+.course-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg);}
+.course-banner{height:70px;display:flex;align-items:center;justify-content:center;font-size:34px;}
+.course-body{padding:14px;}
+.course-name{font-weight:600;font-size:15px;margin-bottom:3px;}
+.course-students{font-size:12px;color:var(--grey);margin-bottom:8px;}
+.course-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px;}
+.tag{font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.4px;}
+
+/* ASSIGNMENT TABLE */
+.assign-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.assign-table{width:100%;border-collapse:collapse;min-width:600px;}
+.assign-table th{text-align:left;padding:9px 12px;font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--grey);border-bottom:2px solid var(--mist);background:var(--chalk);}
+.assign-table td{padding:11px 12px;font-size:13px;border-bottom:1px solid var(--mist);vertical-align:middle;}
+.assign-table tr:last-child td{border-bottom:none;}
+.assign-table tr:hover td{background:var(--chalk);}
+.grade-badge{font-family:'DM Mono',monospace;font-weight:500;font-size:13px;padding:3px 9px;border-radius:6px;display:inline-block;}
+.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;}
+
+/* MOBILE ASSIGN CARDS (shown <600px) */
+.assign-cards{display:none;}
+@media(max-width:599px){
+  .assign-wrap{display:none;}
+  .assign-cards{display:block;}
+}
+.assign-card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:10px;}
+.assign-card-title{font-weight:600;font-size:14px;margin-bottom:4px;}
+.assign-card-meta{font-size:12px;color:var(--grey);margin-bottom:8px;}
+.assign-card-row{display:flex;justify-content:space-between;align-items:center;}
+
+/* SCHEDULE */
+.week-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.week-grid{display:grid;grid-template-columns:50px repeat(5,1fr);gap:2px;background:var(--mist);border-radius:var(--radius);overflow:hidden;min-width:500px;}
+.week-header{background:var(--ink);color:var(--white);text-align:center;padding:9px 4px;font-size:12px;font-weight:600;}
+.week-time{background:var(--white);text-align:right;padding:7px 8px;font-family:'DM Mono',monospace;font-size:10px;color:var(--grey);display:flex;align-items:flex-start;justify-content:flex-end;}
+.week-cell{background:var(--white);min-height:48px;padding:3px;}
+.sched-block{border-radius:5px;padding:4px 6px;font-size:11px;font-weight:500;margin-bottom:2px;line-height:1.3;}
+.sched-who{font-size:10px;opacity:.75;}
+
+/* RESOURCES */
+.resource-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+@media(min-width:480px){.resource-grid{grid-template-columns:repeat(3,1fr);}}
+@media(min-width:900px){.resource-grid{grid-template-columns:repeat(4,1fr);}}
+.resource-card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;cursor:pointer;transition:transform .15s;display:flex;flex-direction:column;gap:6px;}
+.resource-card:hover{transform:translateY(-2px);}
+.resource-icon{font-size:26px;}
+.resource-name{font-weight:600;font-size:13px;}
+.resource-meta{font-size:11px;color:var(--grey);}
+.resource-type{font-size:10px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;padding:2px 7px;border-radius:8px;align-self:flex-start;}
+
+/* PROGRESS PAGE */
+.prog-grid{display:grid;grid-template-columns:1fr;gap:16px;}
+@media(min-width:900px){.prog-grid{grid-template-columns:1fr 1fr;}}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:7px;align-items:center;margin-bottom:16px;flex-wrap:wrap;}
+.filter-chip{padding:6px 13px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1.5px solid var(--mist);background:var(--white);color:var(--grey);transition:all .15s;white-space:nowrap;}
+.filter-chip.active{border-color:var(--leaf);background:var(--leaf-pale);color:var(--leaf);}
+.search-box{flex:1;max-width:260px;min-width:120px;padding:7px 13px;border:1.5px solid var(--mist);border-radius:20px;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;background:var(--white);}
+.search-box:focus{border-color:var(--leaf);}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(26,26,46,.5);z-index:300;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--white);border-radius:16px;padding:22px;width:100%;max-width:460px;box-shadow:var(--shadow-lg);max-height:90vh;overflow-y:auto;}
+.modal-title{font-family:'Fraunces',serif;font-size:19px;font-weight:700;margin-bottom:18px;}
+.form-group{margin-bottom:13px;}
+.form-label{font-size:12px;font-weight:600;color:var(--grey);margin-bottom:4px;display:block;}
+.form-control{width:100%;padding:10px 12px;border:1.5px solid var(--mist);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .15s;background:var(--chalk);}
+.form-control:focus{border-color:var(--leaf);background:var(--white);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:400px){.form-row{grid-template-columns:1fr;}}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;}
+
+/* TOAST */
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:var(--white);padding:11px 20px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;box-shadow:var(--shadow-lg);opacity:0;transition:all .25s;z-index:400;white-space:nowrap;}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+
+/* EMPTY */
+.empty{text-align:center;padding:40px 20px;color:var(--grey);}
+.empty-icon{font-size:36px;margin-bottom:8px;}
+.empty-text{font-size:14px;}
+
+/* BOTTOM NAV (mobile) */
+#bottom-nav{
+  display:none;
+  background:var(--white);border-top:1px solid var(--mist);
+  flex-shrink:0;
+}
+@media(max-width:768px){#bottom-nav{display:flex;}}
+.bnav-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:8px 4px;gap:2px;cursor:pointer;color:var(--grey);font-size:10px;font-weight:500;
+  border:none;background:none;transition:color .15s;
+}
+.bnav-item.active{color:var(--leaf);}
+.bnav-icon{font-size:20px;}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--mist);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<div id="overlay" onclick="closeMobileMenu()"></div>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="brand">
+    <div class="brand-logo">🏠</div>
+    <div class="brand-text hide-mini">
+      <div class="brand-name"><span>Ommy</span> HSP</div>
+      <div class="brand-tag">Home School Platform</div>
+    </div>
+  </div>
+  <div class="toggle-btn" onclick="toggleSidebar()" title="Collapse menu">‹</div>
+
+  <div class="nav-sidebar-scroll">
+    <div class="student-switcher hide-mini">
+      <div class="student-switcher-label">View student</div>
+      <div>
+        <span class="student-pill s-all active" onclick="switchStudent('all',this)">👥 All</span>
+        <span class="student-pill s-emma" onclick="switchStudent('emma',this)">Emma</span>
+        <span class="student-pill s-liam"  onclick="switchStudent('liam',this)">Liam</span>
+        <span class="student-pill s-zara"  onclick="switchStudent('zara',this)">Zara</span>
+        <span class="student-pill s-noah"  onclick="switchStudent('noah',this)">Noah</span>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label hide-mini">Overview</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)"><span class="icon">🏠</span><span class="nav-text hide-mini">Dashboard</span></div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label hide-mini">Learning</div>
+      <div class="nav-item" onclick="showPage('courses',this)"><span class="icon">📚</span><span class="nav-text hide-mini">Courses</span></div>
+      <div class="nav-item" onclick="showPage('assignments',this)"><span class="icon">📝</span><span class="nav-text hide-mini">Assignments</span></div>
+      <div class="nav-item" onclick="showPage('schedule',this)"><span class="icon">📅</span><span class="nav-text hide-mini">Schedule</span></div>
+      <div class="nav-item" onclick="showPage('progress',this)"><span class="icon">📊</span><span class="nav-text hide-mini">Progress</span></div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label hide-mini">Resources</div>
+      <div class="nav-item" onclick="showPage('resources',this)"><span class="icon">🗂️</span><span class="nav-text hide-mini">Resource Library</span></div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="openMobileMenu()">☰</button>
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+    </div>
+    <div class="topbar-actions">
+      <span class="topbar-date" id="topbar-date"></span>
+      <button class="btn btn-primary" onclick="openAddModal()">＋ Add</button>
+    </div>
+  </div>
+
+  <div id="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-icon">📚</div><div class="stat-value" style="color:var(--leaf)">8</div><div class="stat-label">Active Courses</div></div>
+        <div class="stat-card"><div class="stat-icon">📝</div><div class="stat-value" style="color:var(--sky)">14</div><div class="stat-label">Pending</div></div>
+        <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-value" style="color:var(--sun)">73%</div><div class="stat-label">Avg. Completion</div></div>
+        <div class="stat-card"><div class="stat-icon">🏆</div><div class="stat-value" style="color:var(--berry)">B+</div><div class="stat-label">Avg. Grade</div></div>
+      </div>
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-header"><span class="card-title">📅 Today's Schedule</span><button class="btn btn-ghost btn-sm" onclick="showPage('schedule',null)">View all</button></div>
+          <div class="card-body">
+            <div class="today-item"><span class="today-time">8:30</span><span class="today-dot" style="background:var(--leaf)"></span><div class="today-info"><div class="today-subj">Mathematics — Fractions</div><div class="today-who">Emma · Liam</div></div><span class="today-badge" style="background:var(--leaf-pale);color:var(--leaf)">Now</span></div>
+            <div class="today-item"><span class="today-time">10:00</span><span class="today-dot" style="background:var(--sky)"></span><div class="today-info"><div class="today-subj">Language Arts — Essay</div><div class="today-who">Emma · Zara</div></div><span class="today-badge" style="background:var(--sky-pale);color:var(--sky)">Next</span></div>
+            <div class="today-item"><span class="today-time">11:30</span><span class="today-dot" style="background:var(--sun)"></span><div class="today-info"><div class="today-subj">Science — Solar System</div><div class="today-who">All students</div></div><span class="today-badge" style="background:var(--sun-pale);color:var(--sun)">Later</span></div>
+            <div class="today-item"><span class="today-time">1:00</span><span class="today-dot" style="background:var(--berry)"></span><div class="today-info"><div class="today-subj">History — Ancient Rome</div><div class="today-who">Liam · Noah</div></div><span class="today-badge" style="background:var(--berry-pale);color:var(--berry)">PM</span></div>
+            <div class="today-item"><span class="today-time">2:30</span><span class="today-dot" style="background:var(--rose)"></span><div class="today-info"><div class="today-subj">Art — Watercolour</div><div class="today-who">Zara · Noah</div></div><span class="today-badge" style="background:var(--rose-pale);color:var(--rose)">PM</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">📊 Student Progress</span><button class="btn btn-ghost btn-sm" onclick="showPage('progress',null)">Full report</button></div>
+          <div class="card-body">
+            <div class="progress-item"><div class="progress-meta"><span style="font-weight:600">🎀 Emma</span><span style="color:var(--berry);font-weight:600">84%</span></div><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:84%;background:var(--berry)"></div></div></div>
+            <div class="progress-item"><div class="progress-meta"><span style="font-weight:600">🚀 Liam</span><span style="color:var(--sky);font-weight:600">71%</span></div><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:71%;background:var(--sky)"></div></div></div>
+            <div class="progress-item"><div class="progress-meta"><span style="font-weight:600">🌸 Zara</span><span style="color:var(--sun);font-weight:600">90%</span></div><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:90%;background:var(--sun)"></div></div></div>
+            <div class="progress-item"><div class="progress-meta"><span style="font-weight:600">🌿 Noah</span><span style="color:var(--leaf);font-weight:600">66%</span></div><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:66%;background:var(--leaf)"></div></div></div>
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--mist)">
+              <div style="font-size:12px;font-weight:600;color:var(--grey);margin-bottom:7px">UPCOMING DUE</div>
+              <div style="font-size:13px;padding:6px 0;border-bottom:1px solid var(--mist);display:flex;justify-content:space-between"><span>Math Quiz — Fractions</span><span style="color:var(--rose);font-weight:600">Tomorrow</span></div>
+              <div style="font-size:13px;padding:6px 0;display:flex;justify-content:space-between"><span>Science Report</span><span style="color:var(--sun);font-weight:600">Fri</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COURSES -->
+    <div class="page" id="page-courses">
+      <div class="filter-bar">
+        <input class="search-box" type="text" placeholder="🔍 Search courses…" oninput="renderCourses(currentSubject,this.value)">
+        <span class="filter-chip active" onclick="setSubject('all',this)">All</span>
+        <span class="filter-chip" onclick="setSubject('math',this)">Math</span>
+        <span class="filter-chip" onclick="setSubject('science',this)">Science</span>
+        <span class="filter-chip" onclick="setSubject('language',this)">Language</span>
+        <span class="filter-chip" onclick="setSubject('history',this)">History</span>
+        <span class="filter-chip" onclick="setSubject('art',this)">Art</span>
+      </div>
+      <div class="courses-grid" id="courses-grid"></div>
+    </div>
+
+    <!-- ASSIGNMENTS -->
+    <div class="page" id="page-assignments">
+      <div class="filter-bar">
+        <input class="search-box" type="text" placeholder="🔍 Search…" oninput="filterAssign(this.value)">
+        <span class="filter-chip active" onclick="setAssignFilter('all',this)">All</span>
+        <span class="filter-chip" onclick="setAssignFilter('pending',this)">Pending</span>
+        <span class="filter-chip" onclick="setAssignFilter('submitted',this)">Submitted</span>
+        <span class="filter-chip" onclick="setAssignFilter('graded',this)">Graded</span>
+        <span class="filter-chip" onclick="setAssignFilter('overdue',this)">Overdue</span>
+      </div>
+      <!-- desktop table -->
+      <div class="card assign-wrap">
+        <table class="assign-table"><thead><tr><th>Assignment</th><th>Course</th><th>Student</th><th>Due</th><th>Status</th><th>Grade</th><th></th></tr></thead>
+        <tbody id="assign-tbody"></tbody></table>
+      </div>
+      <!-- mobile cards -->
+      <div class="assign-cards" id="assign-cards"></div>
+    </div>
+
+    <!-- SCHEDULE -->
+    <div class="page" id="page-schedule">
+      <div class="card" style="margin-bottom:4px">
+        <div style="padding:14px 18px;border-bottom:1px solid var(--mist);font-weight:600;font-size:14px">Week of <span id="week-label"></span></div>
+        <div class="week-scroll" style="padding:12px">
+          <div class="week-grid" id="week-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="page" id="page-progress">
+      <div class="prog-grid">
+        <div id="progress-cards"></div>
+        <div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">📈 Weekly Activity</span></div>
+            <div class="card-body">
+              <div id="activity-chart" style="display:flex;align-items:flex-end;gap:6px;height:110px"></div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <div class="card-header"><span class="card-title">🏅 Recent Grades</span></div>
+            <div class="card-body" id="recent-grades"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESOURCES -->
+    <div class="page" id="page-resources">
+      <div class="filter-bar">
+        <input class="search-box" type="text" placeholder="🔍 Search resources…">
+        <span class="filter-chip active">All</span>
+        <span class="filter-chip">PDF</span>
+        <span class="filter-chip">Video</span>
+        <span class="filter-chip">Worksheet</span>
+        <span class="filter-chip">Link</span>
+      </div>
+      <div class="resource-grid" id="resource-grid"></div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- BOTTOM NAV (mobile) -->
+  <nav id="bottom-nav">
+    <button class="bnav-item active" id="bn-dashboard" onclick="showPage('dashboard',null);setBnav('dashboard')"><span class="bnav-icon">🏠</span>Home</button>
+    <button class="bnav-item" id="bn-courses" onclick="showPage('courses',null);setBnav('courses')"><span class="bnav-icon">📚</span>Courses</button>
+    <button class="bnav-item" id="bn-assignments" onclick="showPage('assignments',null);setBnav('assignments')"><span class="bnav-icon">📝</span>Tasks</button>
+    <button class="bnav-item" id="bn-schedule" onclick="showPage('schedule',null);setBnav('schedule')"><span class="bnav-icon">📅</span>Schedule</button>
+    <button class="bnav-item" id="bn-resources" onclick="showPage('resources',null);setBnav('resources')"><span class="bnav-icon">🗂️</span>Library</button>
+  </nav>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Add Item</div>
+    <div id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── DEFAULT DATA ──────────────────────────────────────
+const STUDENTS={
+  emma:{name:'Emma',emoji:'🎀',color:'var(--berry)',pale:'var(--berry-pale)'},
+  liam:{name:'Liam',emoji:'🚀',color:'var(--sky)',pale:'var(--sky-pale)'},
+  zara:{name:'Zara',emoji:'🌸',color:'var(--sun)',pale:'var(--sun-pale)'},
+  noah:{name:'Noah',emoji:'🌿',color:'var(--leaf)',pale:'var(--leaf-pale)'},
+};
+const DEFAULT_COURSES=[
+  {id:1,name:'Mathematics',emoji:'🔢',subject:'math',students:['emma','liam','zara','noah'],progress:78,color:'#EEF2FF',desc:'Fractions, decimals, geometry and algebra.'},
+  {id:2,name:'Language Arts',emoji:'✍️',subject:'language',students:['emma','zara'],progress:85,color:'#F3EEFF',desc:'Reading comprehension and essay writing.'},
+  {id:3,name:'Science',emoji:'🔬',subject:'science',students:['emma','liam','zara','noah'],progress:62,color:'#D8F3DC',desc:'Earth science, solar system, biology basics.'},
+  {id:4,name:'History',emoji:'🏛️',subject:'history',students:['liam','noah'],progress:74,color:'#FFF1E6',desc:'Ancient civilisations and world history.'},
+  {id:5,name:'Art & Craft',emoji:'🎨',subject:'art',students:['zara','noah'],progress:91,color:'#FFECEE',desc:'Watercolour, sketching and collage.'},
+  {id:6,name:'Music',emoji:'🎵',subject:'art',students:['emma','zara'],progress:55,color:'#FFF1E6',desc:'Music theory and basic composition.'},
+  {id:7,name:'Geography',emoji:'🌍',subject:'science',students:['liam','noah'],progress:68,color:'#D8F3DC',desc:'World maps, climate zones and geography.'},
+  {id:8,name:'Coding & Logic',emoji:'💻',subject:'math',students:['emma','liam'],progress:80,color:'#EEF2FF',desc:'Scratch, basic Python and logic puzzles.'},
+];
+const DEFAULT_ASSIGNMENTS=[
+  {id:1,title:'Fractions Quiz',course:'Mathematics',student:'emma',due:'2026-06-28',status:'pending',grade:null},
+  {id:2,title:'Book Report',course:'Language Arts',student:'emma',due:'2026-07-02',status:'submitted',grade:null},
+  {id:3,title:'Solar System Poster',course:'Science',student:'liam',due:'2026-06-30',status:'graded',grade:'A-'},
+  {id:4,title:'Ancient Rome Essay',course:'History',student:'liam',due:'2026-07-04',status:'pending',grade:null},
+  {id:5,title:'Watercolour Piece',course:'Art & Craft',student:'zara',due:'2026-06-29',status:'graded',grade:'A'},
+  {id:6,title:'Fractions Quiz',course:'Mathematics',student:'zara',due:'2026-06-28',status:'pending',grade:null},
+  {id:7,title:'Map Colouring Sheet',course:'Geography',student:'noah',due:'2026-07-01',status:'overdue',grade:null},
+  {id:8,title:'Python Maze Project',course:'Coding & Logic',student:'emma',due:'2026-07-05',status:'pending',grade:null},
+  {id:9,title:'Recorder Practice',course:'Music',student:'zara',due:'2026-06-28',status:'submitted',grade:null},
+  {id:10,title:'Fractions Quiz',course:'Mathematics',student:'noah',due:'2026-06-28',status:'graded',grade:'B'},
+];
+const DEFAULT_RESOURCES=[
+  {id:1,name:'Khan Academy Fractions',type:'Link',icon:'🔗',subject:'Math',added:'Jun 20'},
+  {id:2,name:'Solar System PDF Guide',type:'PDF',icon:'📄',subject:'Science',added:'Jun 15'},
+  {id:3,name:'Ancient Rome Timeline',type:'PDF',icon:'📄',subject:'History',added:'Jun 10'},
+  {id:4,name:'Watercolour Techniques',type:'Video',icon:'🎬',subject:'Art',added:'Jun 18'},
+  {id:5,name:'Grammar Worksheet Set',type:'Worksheet',icon:'📋',subject:'English',added:'Jun 22'},
+  {id:6,name:'Scratch Tutorials',type:'Link',icon:'🔗',subject:'Coding',added:'Jun 12'},
+  {id:7,name:'World Map Printable',type:'Worksheet',icon:'📋',subject:'Geography',added:'Jun 17'},
+  {id:8,name:'Music Theory Basics',type:'PDF',icon:'📄',subject:'Music',added:'Jun 8'},
+];
+const DEFAULT_SCHEDULE={
+  Mon:[{time:'8:30',subj:'Mathematics',who:'Emma · Liam',color:'var(--sky-pale)',tc:'var(--sky)'},{time:'10:00',subj:'Language Arts',who:'Emma · Zara',color:'var(--berry-pale)',tc:'var(--berry)'},{time:'2:30',subj:'Art & Craft',who:'Zara · Noah',color:'var(--rose-pale)',tc:'var(--rose)'}],
+  Tue:[{time:'9:00',subj:'Science',who:'All',color:'var(--leaf-pale)',tc:'var(--leaf)'},{time:'11:00',subj:'Coding & Logic',who:'Emma · Liam',color:'var(--sky-pale)',tc:'var(--sky)'},{time:'1:30',subj:'History',who:'Liam · Noah',color:'var(--sun-pale)',tc:'var(--sun)'}],
+  Wed:[{time:'8:30',subj:'Mathematics',who:'Zara · Noah',color:'var(--sky-pale)',tc:'var(--sky)'},{time:'10:30',subj:'Music',who:'Emma · Zara',color:'var(--berry-pale)',tc:'var(--berry)'},{time:'2:00',subj:'Geography',who:'Liam · Noah',color:'var(--leaf-pale)',tc:'var(--leaf)'}],
+  Thu:[{time:'9:00',subj:'Science',who:'All',color:'var(--leaf-pale)',tc:'var(--leaf)'},{time:'11:30',subj:'Language Arts',who:'Emma',color:'var(--berry-pale)',tc:'var(--berry)'},{time:'1:00',subj:'Art & Craft',who:'Zara',color:'var(--rose-pale)',tc:'var(--rose)'}],
+  Fri:[{time:'8:30',subj:'Mathematics — Quiz',who:'All',color:'var(--sun-pale)',tc:'var(--sun)'},{time:'11:00',subj:'Coding & Logic',who:'Emma · Liam',color:'var(--sky-pale)',tc:'var(--sky)'},{time:'2:00',subj:'Free Reading',who:'All',color:'var(--mist)',tc:'var(--grey)'}],
+};
+
+// ── LOCALSTORAGE ──────────────────────────────────────
+const LS={
+  save(){
+    try{
+      localStorage.setItem('ommy_courses',JSON.stringify(courses));
+      localStorage.setItem('ommy_assignments',JSON.stringify(assignments));
+      localStorage.setItem('ommy_resources',JSON.stringify(resources));
+      localStorage.setItem('ommy_schedule',JSON.stringify(scheduleData));
+    }catch(e){console.warn('localStorage save failed',e);}
+  },
+  load(){
+    try{
+      const c=localStorage.getItem('ommy_courses');
+      const a=localStorage.getItem('ommy_assignments');
+      const r=localStorage.getItem('ommy_resources');
+      const s=localStorage.getItem('ommy_schedule');
+      if(c)courses=JSON.parse(c);
+      if(a)assignments=JSON.parse(a);
+      if(r)resources=JSON.parse(r);
+      if(s)Object.assign(scheduleData,JSON.parse(s));
+      return !!(c||a||r||s);
+    }catch(e){console.warn('localStorage load failed',e);return false;}
+  },
+  clear(){
+    ['ommy_courses','ommy_assignments','ommy_resources','ommy_schedule'].forEach(k=>localStorage.removeItem(k));
+  }
+};
+
+// ── LIVE DATA (loaded from storage or defaults) ───────
+let courses=[...DEFAULT_COURSES];
+let assignments=[...DEFAULT_ASSIGNMENTS];
+let resources=[...DEFAULT_RESOURCES];
+const scheduleData=JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
+
+let currentStudent='all';
+let currentPage='dashboard';
+let currentSubject='all';
+let currentAssignFilter='all';
+let sidebarMini=false;
+
+// ── SIDEBAR ───────────────────────────────────────────
+function toggleSidebar(){
+  sidebarMini=!sidebarMini;
+  document.getElementById('sidebar').classList.toggle('mini',sidebarMini);
+}
+function openMobileMenu(){
+  document.getElementById('sidebar').classList.add('mob-open');
+  document.getElementById('overlay').classList.add('show');
+}
+function closeMobileMenu(){
+  document.getElementById('sidebar').classList.remove('mob-open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ── NAV ───────────────────────────────────────────────
+function showPage(page,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if(el) el.classList.add('active');
+  else{
+    // find sidebar item
+    const items=document.querySelectorAll('.nav-item');
+    items.forEach(it=>{if(it.getAttribute('onclick')&&it.getAttribute('onclick').includes("'"+page+"'"))it.classList.add('active');});
+  }
+  currentPage=page;
+  const titles={dashboard:'Dashboard',courses:'Courses',assignments:'Assignments',schedule:'Schedule',progress:'Progress',resources:'Resource Library'};
+  document.getElementById('topbar-title').textContent=titles[page]||page;
+  renderPage(page);
+  closeMobileMenu();
+}
+function setBnav(page){
+  document.querySelectorAll('.bnav-item').forEach(b=>b.classList.remove('active'));
+  const el=document.getElementById('bn-'+page);
+  if(el)el.classList.add('active');
+}
+function switchStudent(s,el){
+  document.querySelectorAll('.student-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  currentStudent=s;
+  renderPage(currentPage);
+}
+function renderPage(page){
+  if(page==='courses')renderCourses();
+  if(page==='assignments')renderAssignments();
+  if(page==='schedule')renderSchedule();
+  if(page==='progress')renderProgress();
+  if(page==='resources')renderResources();
+}
+
+// ── COURSES ───────────────────────────────────────────
+function setSubject(sub,el){
+  document.querySelectorAll('#page-courses .filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  currentSubject=sub;
+  renderCourses();
+}
+function renderCourses(sub,search){
+  sub=sub||currentSubject;search=search||'';
+  const grid=document.getElementById('courses-grid');
+  let list=courses.filter(c=>{
+    const ms=currentStudent==='all'||c.students.includes(currentStudent);
+    const msu=sub==='all'||c.subject===sub;
+    const mq=c.name.toLowerCase().includes(search.toLowerCase());
+    return ms&&msu&&mq;
+  });
+  if(!list.length){grid.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="empty-icon">📭</div><div class="empty-text">No courses match.</div></div>`;return;}
+  grid.innerHTML=list.map(c=>{
+    const pcolor=c.progress>=80?'var(--leaf)':c.progress>=60?'var(--sun)':'var(--rose)';
+    const stuStr=c.students.map(s=>STUDENTS[s].emoji+' '+STUDENTS[s].name).join(', ');
+    return`<div class="course-card">
+      <div class="course-banner" style="background:${c.color}">${c.emoji}</div>
+      <div class="course-body">
+        <div class="course-name">${c.name}</div>
+        <div class="course-students">${stuStr}</div>
+        <div style="font-size:12px;color:var(--grey);margin-bottom:8px">${c.desc}</div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--grey)">Progress</span><span style="font-weight:600;color:${pcolor}">${c.progress}%</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${c.progress}%;background:${pcolor}"></div></div>
+        <div class="course-tags">${c.students.map(s=>`<span class="tag" style="background:${STUDENTS[s].pale};color:${STUDENTS[s].color}">${STUDENTS[s].emoji} ${STUDENTS[s].name}</span>`).join('')}</div>
+      </div></div>`;
+  }).join('');
+}
+
+// ── ASSIGNMENTS ───────────────────────────────────────
+const statusMap={
+  pending:{color:'var(--sun)',bg:'var(--sun-pale)',label:'Pending'},
+  submitted:{color:'var(--sky)',bg:'var(--sky-pale)',label:'Submitted'},
+  graded:{color:'var(--leaf)',bg:'var(--leaf-pale)',label:'Graded'},
+  overdue:{color:'var(--rose)',bg:'var(--rose-pale)',label:'Overdue'},
+};
+function setAssignFilter(f,el){
+  document.querySelectorAll('#page-assignments .filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  currentAssignFilter=f;
+  renderAssignments();
+}
+function filterAssign(v){renderAssignments(v);}
+function renderAssignments(search){
+  search=search||'';
+  let list=assignments.filter(a=>{
+    const ms=currentStudent==='all'||a.student===currentStudent;
+    const mf=currentAssignFilter==='all'||a.status===currentAssignFilter;
+    const mq=a.title.toLowerCase().includes(search.toLowerCase())||a.course.toLowerCase().includes(search.toLowerCase());
+    return ms&&mf&&mq;
+  });
+  // table
+  const tbody=document.getElementById('assign-tbody');
+  if(!list.length){tbody.innerHTML=`<tr><td colspan="7"><div class="empty"><div class="empty-icon">📭</div><div class="empty-text">No assignments.</div></div></td></tr>`;return;}
+  tbody.innerHTML=list.map(a=>assignRow(a)).join('');
+  // mobile cards
+  document.getElementById('assign-cards').innerHTML=list.map(a=>assignCard(a)).join('');
+}
+function gradeColor(g){if(!g)return'';return g.startsWith('A')?'background:var(--leaf-pale);color:var(--leaf)':g.startsWith('B')?'background:var(--sky-pale);color:var(--sky)':'background:var(--sun-pale);color:var(--sun)';}
+function assignRow(a){
+  const s=statusMap[a.status];const stu=STUDENTS[a.student];
+  const due=new Date(a.due).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  return`<tr>
+    <td style="font-weight:500">${a.title}</td>
+    <td>${a.course}</td>
+    <td><span style="background:${stu.pale};color:${stu.color};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500">${stu.emoji} ${stu.name}</span></td>
+    <td style="font-family:'DM Mono',monospace;font-size:12px">${due}</td>
+    <td><span style="background:${s.bg};color:${s.color};padding:3px 9px;border-radius:10px;font-size:11px;font-weight:500"><span class="status-dot" style="background:${s.color}"></span>${s.label}</span></td>
+    <td>${a.grade?`<span class="grade-badge" style="${gradeColor(a.grade)}">${a.grade}</span>`:'<span style="color:var(--grey);font-size:12px">—</span>'}</td>
+    <td><button class="btn btn-ghost btn-sm" onclick="gradeAssignment(${a.id})">Grade</button></td>
+  </tr>`;
+}
+function assignCard(a){
+  const s=statusMap[a.status];const stu=STUDENTS[a.student];
+  const due=new Date(a.due).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  return`<div class="assign-card">
+    <div class="assign-card-title">${a.title}</div>
+    <div class="assign-card-meta">${a.course} · ${stu.emoji} ${stu.name} · Due ${due}</div>
+    <div class="assign-card-row">
+      <span style="background:${s.bg};color:${s.color};padding:3px 10px;border-radius:10px;font-size:11px;font-weight:500"><span class="status-dot" style="background:${s.color}"></span>${s.label}</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        ${a.grade?`<span class="grade-badge" style="${gradeColor(a.grade)}">${a.grade}</span>`:''}
+        <button class="btn btn-ghost btn-sm" onclick="gradeAssignment(${a.id})">Grade</button>
+      </div>
+    </div>
+  </div>`;
+}
+function gradeAssignment(id){
+  const a=assignments.find(x=>x.id===id);if(!a)return;
+  const g=prompt(`Grade for "${a.title}" (${STUDENTS[a.student].name}):`,a.grade||'');
+  if(g!==null&&g.trim()){a.grade=g.trim().toUpperCase();a.status='graded';LS.save();renderAssignments();showToast('Grade saved: '+a.grade);}
+}
+
+// ── SCHEDULE ──────────────────────────────────────────
+function renderSchedule(){
+  const days=['Mon','Tue','Wed','Thu','Fri'];
+  document.getElementById('week-label').textContent=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  const slots=['8:30','9:00','10:00','10:30','11:00','11:30','1:00','1:30','2:00','2:30'];
+  let html=`<div class="week-header" style="background:var(--ink)"></div>`;
+  days.forEach(d=>html+=`<div class="week-header">${d}</div>`);
+  slots.forEach(t=>{
+    html+=`<div class="week-time">${t}</div>`;
+    days.forEach(d=>{
+      const block=scheduleData[d]?.find(b=>b.time===t);
+      let inner='';
+      if(block){
+        const stuName=(STUDENTS[currentStudent]||{}).name||'';
+        const show=currentStudent==='all'||block.who==='All'||block.who.toLowerCase().includes(stuName.toLowerCase());
+        if(show)inner=`<div class="sched-block" style="background:${block.color};color:${block.tc}">${block.subj}<div class="sched-who">${block.who}</div></div>`;
+      }
+      html+=`<div class="week-cell">${inner}</div>`;
+    });
+  });
+  document.getElementById('week-grid').innerHTML=html;
+}
+
+// ── PROGRESS ──────────────────────────────────────────
+function renderProgress(){
+  const studentList=currentStudent==='all'?Object.entries(STUDENTS):[[currentStudent,STUDENTS[currentStudent]]];
+  document.getElementById('progress-cards').innerHTML=studentList.map(([key,stu])=>{
+    const sa=assignments.filter(a=>a.student===key);
+    const graded=sa.filter(a=>a.status==='graded').length;
+    const pending=sa.filter(a=>a.status==='pending').length;
+    const overdue=sa.filter(a=>a.status==='overdue').length;
+    const sc=courses.filter(c=>c.students.includes(key));
+    const avg=sc.length?Math.round(sc.reduce((s,c)=>s+c.progress,0)/sc.length):0;
+    return`<div class="card" style="margin-bottom:14px">
+      <div class="card-header"><span class="card-title" style="color:${stu.color}">${stu.emoji} ${stu.name}</span><span style="font-family:'DM Mono',monospace;font-size:14px;font-weight:600;color:${stu.color}">${avg}% avg</span></div>
+      <div class="card-body">
+        <div style="display:flex;gap:10px;margin-bottom:12px">
+          <div style="flex:1;background:var(--leaf-pale);border-radius:8px;padding:9px;text-align:center"><div style="font-size:18px;font-weight:700;color:var(--leaf)">${graded}</div><div style="font-size:10px;color:var(--grey)">Graded</div></div>
+          <div style="flex:1;background:var(--sun-pale);border-radius:8px;padding:9px;text-align:center"><div style="font-size:18px;font-weight:700;color:var(--sun)">${pending}</div><div style="font-size:10px;color:var(--grey)">Pending</div></div>
+          <div style="flex:1;background:var(--rose-pale);border-radius:8px;padding:9px;text-align:center"><div style="font-size:18px;font-weight:700;color:var(--rose)">${overdue}</div><div style="font-size:10px;color:var(--grey)">Overdue</div></div>
+        </div>
+        ${sc.map(c=>`<div class="progress-item"><div class="progress-meta"><span>${c.emoji} ${c.name}</span><span style="font-weight:600">${c.progress}%</span></div><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${c.progress}%;background:${stu.color}"></div></div></div>`).join('')}
+      </div></div>`;
+  }).join('');
+  const acts=[4,3,5,2,4];const dnames=['Mon','Tue','Wed','Thu','Fri'];
+  document.getElementById('activity-chart').innerHTML=acts.map((h,i)=>`
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+      <div style="flex:1;display:flex;align-items:flex-end;width:100%"><div style="width:100%;background:var(--leaf);border-radius:4px 4px 0 0;height:${h/5*100}%;min-height:4px"></div></div>
+      <span style="font-size:9px;color:var(--grey)">${dnames[i]}</span>
+    </div>`).join('');
+  const gl=assignments.filter(a=>a.status==='graded'&&a.grade);
+  document.getElementById('recent-grades').innerHTML=gl.length?gl.map(a=>{
+    const stu=STUDENTS[a.student];
+    return`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--mist)">
+      <div><div style="font-size:13px;font-weight:500">${a.title}</div><div style="font-size:11px;color:var(--grey)">${stu.emoji} ${stu.name} · ${a.course}</div></div>
+      <span style="font-family:'DM Mono',monospace;font-size:15px;font-weight:600;color:var(--leaf)">${a.grade}</span>
+    </div>`;
+  }).join(''):'<div style="color:var(--grey);font-size:13px">No grades yet.</div>';
+}
+
+// ── RESOURCES ─────────────────────────────────────────
+function renderResources(){
+  const typeC={PDF:'var(--rose-pale)|var(--rose)',Video:'var(--sky-pale)|var(--sky)',Worksheet:'var(--sun-pale)|var(--sun)',Link:'var(--leaf-pale)|var(--leaf)'};
+  document.getElementById('resource-grid').innerHTML=resources.map(r=>{
+    const[bg,col]=(typeC[r.type]||'var(--mist)|var(--grey)').split('|');
+    return`<div class="resource-card">
+      <div class="resource-icon">${r.icon}</div>
+      <div class="resource-name">${r.name}</div>
+      <div class="resource-meta">${r.subject} · Added ${r.added}</div>
+      <span class="resource-type" style="background:${bg};color:${col}">${r.type}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── MODALS ────────────────────────────────────────────
+function openAddModal(){
+  const map={dashboard:addCourseModal,courses:addCourseModal,assignments:addAssignModal,schedule:addScheduleModal,progress:null,resources:addResourceModal};
+  const fn=map[currentPage];if(fn)fn();else showToast('Nothing to add here');
+}
+function addCourseModal(){
+  document.getElementById('modal-title').textContent='📚 Add Course';
+  document.getElementById('modal-body').innerHTML=`
+    <div class="form-group"><label class="form-label">Course Name</label><input class="form-control" id="m-cname" placeholder="e.g. Creative Writing"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Subject</label><select class="form-control" id="m-csubj"><option value="math">Math</option><option value="science">Science</option><option value="language">Language</option><option value="history">History</option><option value="art">Art</option></select></div>
+      <div class="form-group"><label class="form-label">Emoji</label><input class="form-control" id="m-cemoji" placeholder="📖" maxlength="2"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Description</label><input class="form-control" id="m-cdesc" placeholder="Brief description…"></div>
+    <div class="form-group"><label class="form-label">Students</label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">${Object.entries(STUDENTS).map(([k,s])=>`<label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer"><input type="checkbox" value="${k}" id="mc-${k}"> ${s.emoji} ${s.name}</label>`).join('')}</div>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+  window._saveModal=()=>{
+    const name=document.getElementById('m-cname').value.trim();
+    if(!name)return showToast('Enter a course name');
+    const studs=[...document.querySelectorAll('[id^=mc-]:checked')].map(i=>i.value);
+    if(!studs.length)return showToast('Select at least one student');
+    courses.push({id:Date.now(),name,emoji:document.getElementById('m-cemoji').value||'📖',subject:document.getElementById('m-csubj').value,students:studs,progress:0,color:'var(--sky-pale)',desc:document.getElementById('m-cdesc').value});
+    closeModal();LS.save();renderCourses();showToast('Course added!');
+  };
+}
+function addAssignModal(){
+  document.getElementById('modal-title').textContent='📝 Add Assignment';
+  document.getElementById('modal-body').innerHTML=`
+    <div class="form-group"><label class="form-label">Title</label><input class="form-control" id="m-atitle" placeholder="Assignment title"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Course</label><select class="form-control" id="m-acourse">${courses.map(c=>`<option>${c.name}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label">Student</label><select class="form-control" id="m-astudent">${Object.entries(STUDENTS).map(([k,s])=>`<option value="${k}">${s.emoji} ${s.name}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Due Date</label><input class="form-control" id="m-adue" type="date"></div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+  window._saveModal=()=>{
+    const title=document.getElementById('m-atitle').value.trim();
+    if(!title)return showToast('Enter a title');
+    assignments.push({id:Date.now(),title,course:document.getElementById('m-acourse').value,student:document.getElementById('m-astudent').value,due:document.getElementById('m-adue').value||'2026-07-15',status:'pending',grade:null});
+    closeModal();LS.save();renderAssignments();showToast('Assignment added!');
+  };
+}
+function addScheduleModal(){
+  document.getElementById('modal-title').textContent='📅 Add Schedule Block';
+  document.getElementById('modal-body').innerHTML=`
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Day</label><select class="form-control" id="m-sday"><option>Mon</option><option>Tue</option><option>Wed</option><option>Thu</option><option>Fri</option></select></div>
+      <div class="form-group"><label class="form-label">Time</label><input class="form-control" id="m-stime" placeholder="e.g. 9:00"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Subject</label><input class="form-control" id="m-ssubj" placeholder="Subject name"></div>
+    <div class="form-group"><label class="form-label">Students</label><input class="form-control" id="m-swho" placeholder="e.g. Emma · Liam"></div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+  window._saveModal=()=>{
+    const subj=document.getElementById('m-ssubj').value.trim();
+    if(!subj)return showToast('Enter a subject');
+    const day=document.getElementById('m-sday').value,time=document.getElementById('m-stime').value||'9:00';
+    if(!scheduleData[day])scheduleData[day]=[];
+    scheduleData[day].push({time,subj,who:document.getElementById('m-swho').value||'All',color:'var(--sky-pale)',tc:'var(--sky)'});
+    closeModal();LS.save();renderSchedule();showToast('Block added!');
+  };
+}
+function addResourceModal(){
+  document.getElementById('modal-title').textContent='🗂️ Add Resource';
+  document.getElementById('modal-body').innerHTML=`
+    <div class="form-group"><label class="form-label">Resource Name</label><input class="form-control" id="m-rname" placeholder="e.g. Khan Academy Algebra"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Type</label><select class="form-control" id="m-rtype"><option>PDF</option><option>Video</option><option>Worksheet</option><option>Link</option></select></div>
+      <div class="form-group"><label class="form-label">Subject</label><input class="form-control" id="m-rsubj" placeholder="e.g. Math"></div>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+  window._saveModal=()=>{
+    const name=document.getElementById('m-rname').value.trim();
+    if(!name)return showToast('Enter a name');
+    const type=document.getElementById('m-rtype').value;
+    const icons={PDF:'📄',Video:'🎬',Worksheet:'📋',Link:'🔗'};
+    resources.push({id:Date.now(),name,type,icon:icons[type],subject:document.getElementById('m-rsubj').value||'General',added:'Jun 28'});
+    closeModal();LS.save();renderResources();showToast('Resource added!');
+  };
+}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');}
+function saveModal(){if(window._saveModal)window._saveModal();}
+
+// ── TOAST ─────────────────────────────────────────────
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ── RESET ─────────────────────────────────────────────
+function resetData(){
+  if(!confirm('Reset all data to defaults? This cannot be undone.'))return;
+  LS.clear();
+  courses=[...DEFAULT_COURSES];
+  assignments=[...DEFAULT_ASSIGNMENTS];
+  resources=[...DEFAULT_RESOURCES];
+  Object.keys(scheduleData).forEach(k=>delete scheduleData[k]);
+  Object.assign(scheduleData,JSON.parse(JSON.stringify(DEFAULT_SCHEDULE)));
+  renderPage(currentPage);
+  showToast('Data reset to defaults');
+}
+
+// ── INIT ─────────────────────────────────────────────
+const hadSavedData=LS.load(); // load from storage, overwriting defaults if found
+document.getElementById('topbar-date').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+// Add reset button to topbar
+document.querySelector('.topbar-actions').insertAdjacentHTML('afterbegin',
+  `<button class="btn btn-ghost" onclick="resetData()" title="Reset all data" style="font-size:16px;padding:6px 10px;">↺</button>`
+);
+renderCourses();renderAssignments();renderResources();
+if(hadSavedData)showToast('Data loaded from storage ✓');
+</script>
+</body>
+</html>
